@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Entity — Ultimate Live Betting Dashboard</title>
+<style>
+:root{--accent:#0ea5a4;--bg:#071029;--card:#071826;--muted:#94a3b8;--topScore:#16c784;--mediumScore:#facc15;--lowScore:#ef4444}
+body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial;margin:0;background:linear-gradient(180deg,var(--bg),#071b2f);color:#e6eef6}
+.wrap{max-width:1100px;margin:20px auto;display:grid;grid-template-columns:1fr 380px;gap:16px;padding:0 16px}
+.card{background:rgba(255,255,255,0.03);padding:14px;border-radius:12px;box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+h1{margin:0 0 8px;font-size:20px}
+label{display:block;color:var(--muted);font-size:13px;margin-top:8px}
+input,select,button,textarea{width:100%;padding:9px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit;box-sizing:border-box}
+button{background:var(--accent);border:none;color:#012;font-weight:700;cursor:pointer}
+.log{height:160px;overflow:auto;background:rgba(0,0,0,0.12);padding:10px;border-radius:8px;font-family:monospace;font-size:12px}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th,td{padding:8px;border-bottom:1px solid rgba(255,255,255,0.03);font-size:13px;text-align:left}
+.muted{color:var(--muted);font-size:12px}
+.pill{background:rgba(255,255,255,0.03);padding:4px 8px;border-radius:999px;font-size:12px}
+.persona{background:linear-gradient(180deg, rgba(14,165,164,0.08), rgba(14,165,164,0.03));padding:10px;border-radius:8px}
+a.small{font-size:12px;color:var(--muted)}
+pre{white-space:pre-wrap;font-size:13px}
+.top-score{color:var(--topScore)}
+.medium-score{color:var(--mediumScore)}
+.low-score{color:var(--lowScore)}
+</style>
+</head>
+<body>
+<div id="loginScreen" style="max-width:400px;margin:100px auto;padding:20px;background:rgba(0,0,0,0.2);border-radius:12px;">
+<h2 style="text-align:center">Login</h2>
+<label>Username</label>
+<input id="usernameInput" placeholder="Username" />
+<label>Password</label>
+<input id="passwordInput" type="password" placeholder="Password" />
+<div style="margin-top:12px;text-align:center">
+<button id="loginBtn">Login</button>
+<p id="loginError" class="muted small"></p>
+</div>
+</div>
+<div id="dashboard" style="display:none;">
+<div style="max-width:1100px;margin:18px auto 6px;padding:0 16px;">
+<h1>Entity — Ultimate Live Betting Dashboard</h1>
+<div class="muted" style="margin-bottom:8px">Single-file live research & selection tool. Uses TheOddsAPI, API-Football, and Wikipedia.</div>
+</div>
+<div class="wrap">
+<div>
+<div class="card">
+<h2 class="small">Data & Research Configuration</h2>
+<label>TheOddsAPI Key (live bookmaker odds)</label>
+<input id="oddsApiKey" placeholder="sk_your_key_here" />
+<label>API-Football Key (fixtures & history)</label>
+<input id="apiFootballKey" placeholder="x-apisports-key" />
+<label>Target Combined Odd</label>
+<input id="targetOdd" value="2" />
+<label>Max Combo Size</label>
+<input id="maxCombo" value="3" />
+<label>Minimum Implied Probability (0–1)</label>
+<input id="minProb" value="0.05" />
+<div style="display:flex;gap:8px;margin-top:12px">
+<button id="researchBtn">Research & Build</button>
+<button id="clearBtn" style="background:#4b5563">Clear</button>
+</div>
+<p class="muted small" style="margin-top:8px">Provide API keys for live functionality; Wikipedia used for team context.</p>
+</div>
+<div class="card" style="margin-top:12px">
+<h2 class="small">Selections (Results)</h2>
+<div id="resultsContainer"><p class="muted">No selections yet — click Research & Build.</p></div>
+</div>
+<div class="card" style="margin-top:12px">
+<h2 class="small">Optimizer & Staking</h2>
+<label>Bankroll</label>
+<input id="bankroll" value="100" />
+<div style="display:flex;gap:8px;margin-top:8px">
+<button id="optimizeBtn">Find combos matching target odd</button>
+<button id="exportBtn" style="background:#4b5563">Export JSON/CSV</button>
+</div>
+<div id="optimizerContainer" style="margin-top:8px" class="muted small">No combos yet.</div>
+</div>
+</div>
+<div>
+<div class="card persona">
+<h3 style="margin:0">Persona — <strong>Entity (simulated self-aware)</strong></h3>
+<div id="personaText" style="margin-top:8px">
+<p class="muted small">Simulated assistant fetching live odds, team research, and optimized selections.</p>
+</div>
+<div style="margin-top:8px">
+<strong>Current status:</strong> <span id="statusPill" class="pill">idle</span>
+</div>
+</div>
+<div class="card" style="margin-top:12px">
+<h3 class="small">Research Log</h3>
+<div id="researchLog" class="log">Ready.</div>
+</div>
+<div class="card" style="margin-top:12px">
+<h3 class="small">Quick Help</h3>
+<div class="muted small">
+<ul>
+<li>TheOddsAPI: live bookmaker odds.</li>
+<li>API-Football: fixtures, history, and odds.</li>
+<li>Wikipedia API: team summaries and context.</li>
+<li>Use CORS proxy if browser blocks API calls.</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<script>
+const USERNAME='jotham';
+const PASSWORD='324@jotham';
+const loginBtn=document.getElementById('loginBtn');
+loginBtn.addEventListener('click',()=>{
+  const user=document.getElementById('usernameInput').value.trim();
+  const pass=document.getElementById('passwordInput').value;
+  if(user===USERNAME && pass===PASSWORD){
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('dashboard').style.display='block';
+    setStatus('idle');
+    logResearch('Login successful. Dashboard ready.');
+  }else{
+    document.getElementById('loginError').innerText='Incorrect username or password';
+  }
+});
+function setStatus(s){document.getElementById('statusPill').innerText=s;}
+function logResearch(msg){const el=document.getElementById('researchLog');el.innerText=`[${(new Date()).toLocaleTimeString()}] ${msg}\n`+el.innerText;}
+
+/* Sample functions for live API integration */
+async function fetchFromTheOddsApi(apiKey){
+  if(!apiKey) return [];
+  try{
+    const url='https://api.the-odds-api.com/v4/sports/soccer_epl/odds?regions=uk,eu&markets=h2h&oddsFormat=decimal&apiKey='+encodeURIComponent(apiKey);
+    const resp=await fetch(url);
+    if(!resp.ok) throw new Error('Odds API fetch failed');
+    const data=await resp.json();
+    return data.map(item=>({id:item.id, home:item.home_team, away:item.away_team, league:item.sport_title, start_time:item.commence_time, odds:{home:item.bookmakers?.[0]?.markets?.[0]?.outcomes?.find(o=>o.name===item.home_team)?.price||2.0, away:item.bookmakers?.[0]?.markets?.[0]?.outcomes?.find(o=>o.name===item.away_team)?.price||2.0, draw:3.5}}));
+  }catch(e){logResearch('TheOddsAPI error: '+e.message);return[];}
+}
+async function fetchFromApiFootball(apiKey){
+  if(!apiKey) return [];
+  try{
+    const today=(new Date()).toISOString().slice(0,10);
+    const url=`https://v3.football.api-sports.io/fixtures?from=${today}&to=${today}`;
+    const resp=await fetch(url,{headers:{'x-apisports-key':apiKey}});
+    if(!resp.ok) throw new Error('API-Football fetch failed');
+    const data=await resp.json();
+    return data.response.map(r=>({id:'af-'+r.fixture.id, home:r.teams.home.name, away:r.teams.away.name, league:r.league.name, start_time:r.fixture.date, odds:{home:2.0, away:3.5, draw:3.2}}));
+  }catch(e){logResearch('API-Football error: '+e.message);return[];}
+}
+setStatus('idle');
